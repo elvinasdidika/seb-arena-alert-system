@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: seb-court-alerts
+    env: docker
+    plan: free
+    autoDeploy: false
+    healthCheckPath: /
+    envVars:
+      - key: BOOKING_URL
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        sync: false
+      - key: RESEND_REPLY_TO
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: APPLE_CLIENT_ID
+        sync: false
+      - key: APPLE_CLIENT_SECRET
+        sync: false

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>com.seb.timechecker.alertengine</string>
+
+    <key>ProgramArguments</key>
+    <array>
+      <string>/bin/zsh</string>
+      <string>-lc</string>
+      <string>cd '/Users/elvinas.didika/Desktop/Seb time checker' &amp;&amp; exec .venv/bin/python -u alert_engine.py run --poll-seconds 180 --no-debug</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/elvinas.didika/Desktop/Seb time checker</string>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/Users/elvinas.didika/Desktop/Seb time checker/logs/alert_engine.out.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/Users/elvinas.didika/Desktop/Seb time checker/logs/alert_engine.err.log</string>
+  </dict>
+</plist>

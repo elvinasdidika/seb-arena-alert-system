@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+
+# Virtual environments
+.venv/
+venv/
+
+# Local secrets and runtime state
+.env
+alerts.db
+state.json
+debug.html
+debug.png
+
+# Logs and local process files
+logs/
+*.log
+.public_app.pid
+.public_tunnel.pid
+.public_url
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/
