@@ -12,6 +12,7 @@ Mobile-first app that monitors SEB booking availability and notifies you when a 
 - Installable PWA for iPhone (Add to Home Screen).
 - Email delivery via:
   - `RESEND_API_KEY` + `RESEND_FROM` (recommended for hosted deployments)
+  - `SENDGRID_API_KEY` + `SENDGRID_FROM` (Google Cloud Marketplace-friendly)
   - SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`)
 
 ## Setup
@@ -37,11 +38,20 @@ RESEND_API_KEY=re_...
 RESEND_FROM=SEB Court Alerts <alerts@yourdomain.com>
 RESEND_REPLY_TO=you@example.com
 
+# Optional: SendGrid API (can be provisioned via Google Cloud Marketplace)
+SENDGRID_API_KEY=SG...
+SENDGRID_FROM=alerts@yourdomain.com
+SENDGRID_REPLY_TO=you@example.com
+
+# Optional: DuckDNS free domain
+DUCKDNS_DOMAIN=your-subdomain
+DUCKDNS_TOKEN=your-duckdns-token
+
 # Optional: SMTP fallback
 SMTP_HOST=smtp.yourprovider.com
 SMTP_PORT=587
 SMTP_USERNAME=your_user
-SMTP_PASSWORD=your_password
+SMTP_PASSWORD=
 SMTP_FROM=your@email.com
 
 # Optional: Google OAuth
@@ -90,6 +100,19 @@ gcloud auth application-default login
 PROJECT_ID=your-gcp-project ./deploy/deploy_gcp_vm.sh
 ```
 
+Low-cost defaults already enabled in the deploy script:
+
+- `MACHINE_TYPE=e2-micro`
+- `DISK_TYPE=pd-standard`
+- `DISK_SIZE_GB=30` (within Compute Engine free-tier disk allowance)
+- `LOW_COST_MODE=1` (polling every 300 seconds by default)
+
+Optional explicit command:
+
+```bash
+PROJECT_ID=your-gcp-project LOW_COST_MODE=1 POLL_SECONDS=300 ./deploy/deploy_gcp_vm.sh
+```
+
 4. Open the printed URL:
 
 ```text
@@ -97,6 +120,35 @@ http://<VM_EXTERNAL_IP>:8080
 ```
 
 5. For updates, run the same deploy command again.
+
+Email on Google Cloud (Secret Manager):
+
+- Deployment auto-syncs these local `.env` values into Secret Manager when present:
+  - `SMTP_PASSWORD` -> `seb-smtp-password`
+  - `RESEND_API_KEY` -> `seb-resend-api-key`
+  - `SENDGRID_API_KEY` -> `seb-sendgrid-api-key`
+- VM startup loads these secrets into runtime environment automatically.
+- You can override secret names:
+
+```bash
+PROJECT_ID=your-gcp-project \
+GCP_SECRET_SMTP_PASSWORD=my-smtp-password-secret \
+GCP_SECRET_SENDGRID_API_KEY=my-sendgrid-key-secret \
+./deploy/deploy_gcp_vm.sh
+```
+
+If `SMTP_PASSWORD` is empty in your local `.env`, set it directly in Secret Manager:
+
+```bash
+printf '%s' 'your-gmail-app-password' | gcloud secrets versions add seb-smtp-password --data-file=-
+PROJECT_ID=your-gcp-project ./deploy/deploy_gcp_vm.sh
+```
+
+Free domain (DuckDNS):
+
+```bash
+PROJECT_ID=your-gcp-project DUCKDNS_DOMAIN=your-subdomain DUCKDNS_TOKEN=your-duckdns-token ./deploy/deploy_gcp_vm.sh
+```
 
 Useful commands:
 
@@ -109,7 +161,8 @@ sudo journalctl -u seb-alerts -f
 Notes:
 - Always Free eligibility depends on region/machine constraints.
 - A billing account is still required by Google Cloud.
-- For hosted deployments, prefer `RESEND_API_KEY` + `RESEND_FROM` over SMTP.
+- Public IPv4 addresses are billed separately on GCP; keeping a public VM URL can still incur small monthly cost.
+- For hosted deployments, prefer API-based providers (`RESEND_*` or `SENDGRID_*`) over raw SMTP.
 
 ## Alternative cloud deploy (Render)
 

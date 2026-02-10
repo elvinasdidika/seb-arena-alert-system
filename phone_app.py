@@ -390,6 +390,22 @@ def apple_oauth_configured() -> bool:
     return bool(os.getenv("APP_BASE_URL") and os.getenv("APPLE_CLIENT_ID") and os.getenv("APPLE_CLIENT_SECRET"))
 
 
+def email_delivery_status() -> Dict[str, str]:
+    if os.getenv("RESEND_API_KEY") and os.getenv("RESEND_FROM"):
+        return {"email_provider": "resend", "email_configured": "yes"}
+    if os.getenv("SENDGRID_API_KEY") and os.getenv("SENDGRID_FROM"):
+        return {"email_provider": "sendgrid", "email_configured": "yes"}
+
+    if (
+        os.getenv("SMTP_HOST")
+        and os.getenv("SMTP_FROM")
+        and os.getenv("SMTP_USERNAME")
+        and os.getenv("SMTP_PASSWORD")
+    ):
+        return {"email_provider": "smtp", "email_configured": "yes"}
+    return {"email_provider": "none", "email_configured": "no"}
+
+
 class AppHandler(BaseHTTPRequestHandler):
     context: AppContext
 
@@ -640,6 +656,9 @@ class AppHandler(BaseHTTPRequestHandler):
         )
         last_check = status.get("last_check_at") or "never"
         last_error = status.get("last_error") or "none"
+        email_status = email_delivery_status()
+        provider = email_status["email_provider"]
+        provider_label = provider.upper() if provider != "none" else "Not configured"
 
         return f"""
 <!doctype html>
@@ -702,6 +721,7 @@ class AppHandler(BaseHTTPRequestHandler):
       <h1>SEB Court Alerts</h1>
       <div class="sub">Welcome, {escape(email)}</div>
       <div class="meta">Last check: {escape(last_check)} | Last error: {escape(last_error)}</div>
+      <div class="meta">Email delivery: {escape(provider_label)}</div>
       <div class="top-actions">
         <form method="post" action="/check-now">
           <input type="hidden" name="csrf_token" value="{csrf}" />
@@ -836,7 +856,9 @@ self.addEventListener('activate', (event) => {
             if redirect:
                 self._send_json(401, {"error": "Unauthorized"})
                 return
-            self._send_json(200, self.context.get_status())
+            payload = self.context.get_status()
+            payload.update(email_delivery_status())
+            self._send_json(200, payload)
             return
 
         if parsed.path == "/api/alerts":

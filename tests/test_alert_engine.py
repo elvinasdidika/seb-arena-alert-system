@@ -80,6 +80,10 @@ class AlertEngineTests(unittest.TestCase):
         with patch.dict(
             os.environ,
             {
+                "RESEND_API_KEY": "",
+                "RESEND_FROM": "",
+                "SENDGRID_API_KEY": "",
+                "SENDGRID_FROM": "",
                 "SMTP_HOST": "smtp.example.com",
                 "SMTP_PORT": "587",
                 "SMTP_USERNAME": "user",
@@ -112,6 +116,35 @@ class AlertEngineTests(unittest.TestCase):
             {
                 "RESEND_API_KEY": "test_key",
                 "RESEND_FROM": "app@example.com",
+                "SENDGRID_API_KEY": "",
+                "SENDGRID_FROM": "",
+            },
+            clear=False,
+        ):
+            ok = alert_engine.send_email_notification(
+                subject="subject",
+                body="body",
+                destination="to@example.com",
+            )
+
+        self.assertTrue(ok)
+        mock_urlopen.assert_called_once()
+        mock_smtp.assert_not_called()
+
+    @patch("alert_engine.urlopen")
+    @patch("alert_engine.SMTP")
+    def test_send_email_notification_uses_sendgrid(self, mock_smtp, mock_urlopen):
+        response = MagicMock()
+        response.status = 202
+        mock_urlopen.return_value.__enter__.return_value = response
+
+        with patch.dict(
+            os.environ,
+            {
+                "RESEND_API_KEY": "",
+                "RESEND_FROM": "",
+                "SENDGRID_API_KEY": "sg_test",
+                "SENDGRID_FROM": "alerts@example.com",
             },
             clear=False,
         ):

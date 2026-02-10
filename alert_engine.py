@@ -319,9 +319,38 @@ def send_email_notification(subject: str, body: str, destination: str) -> bool:
 
         try:
             with urlopen(request, timeout=30) as response:
-                return 200 <= int(response.status) < 300
+                status = int(getattr(response, "status", response.getcode()))
+                return 200 <= status < 300
         except Exception as exc:  # noqa: BLE001
             print(f"[notify] Resend delivery failed: {exc}")
+
+    sendgrid_api_key = os.getenv("SENDGRID_API_KEY")
+    sendgrid_from = os.getenv("SENDGRID_FROM")
+    sendgrid_reply_to = os.getenv("SENDGRID_REPLY_TO")
+    if sendgrid_api_key and sendgrid_from:
+        payload = {
+            "personalizations": [{"to": [{"email": destination}]}],
+            "from": {"email": sendgrid_from},
+            "subject": subject,
+            "content": [{"type": "text/plain", "value": body}],
+        }
+        if sendgrid_reply_to:
+            payload["reply_to"] = {"email": sendgrid_reply_to}
+
+        request = Request(
+            "https://api.sendgrid.com/v3/mail/send",
+            data=json.dumps(payload).encode("utf-8"),
+            method="POST",
+        )
+        request.add_header("Authorization", f"Bearer {sendgrid_api_key}")
+        request.add_header("Content-Type", "application/json")
+
+        try:
+            with urlopen(request, timeout=30) as response:
+                status = int(getattr(response, "status", response.getcode()))
+                return 200 <= status < 300
+        except Exception as exc:  # noqa: BLE001
+            print(f"[notify] SendGrid delivery failed: {exc}")
 
     smtp_host = os.getenv("SMTP_HOST")
     smtp_port = int(os.getenv("SMTP_PORT", "587"))
